@@ -1,0 +1,151 @@
+# Databricks Asset Bundle — fdeEarlyEngager_infra
+# Shared infrastructure for the FDE Early Engager opportunity-signal tool.
+# Deploy this bundle BEFORE the fdeEarlyEngager_app application bundle.
+#
+# Manages: Unity Catalog schemas/volumes/grants, and any future
+#          jobs, pipelines, or serving endpoints needed by the app.
+#
+# See https://docs.databricks.com/en/dev-tools/bundles/settings.html
+
+bundle:
+  name: "fdeEarlyEngager_infra"
+
+include:
+  - resources/*.schema.yml
+  - resources/*.volume.yml
+  - resources/*.job.yml
+  - resources/*.yml
+  - resources/*/*.yml
+
+# ---------------------------------------------------------------------------
+# Variable declarations
+# Assigned per-target below; referenced in resource YAML files.
+# ---------------------------------------------------------------------------
+#
+# CONVENTION — schema & catalog references:
+#   The `catalog` and `schema` variables below feed ONLY into the schema
+#   resource definition (resources/fde_early_engager.schema.yml).
+#
+#   All OTHER resources (jobs, pipelines, apps, volumes, etc.) in this
+#   bundle and in the companion fdeEarlyEngager_app bundle MUST reference
+#   the schema through deployed-resource substitutions:
+#
+#     ${resources.schemas.fde_early_engager_schema.catalog_name}   — catalog
+#     ${resources.schemas.fde_early_engager_schema.name}            — schema
+#     ${resources.schemas.fde_early_engager_schema.id}              — schema ID
+#
+#   This guarantees references are bound to the actual deployed object,
+#   not to a loosely-coupled variable that could drift.
+# ---------------------------------------------------------------------------
+variables:
+  catalog:
+    description: >
+      The Unity Catalog catalog for fdeEarlyEngager data objects.
+      USED ONLY by the schema resource — see convention note above.
+  schema:
+    description: >
+      The Unity Catalog schema name within the catalog.
+      USED ONLY by the schema resource — see convention note above.
+  volume_name:
+    description: >
+      The name of the managed volume within the schema for landing data.
+    default: landing
+
+  run_as_user:
+    description: The user or service principal that workflows should run as.
+  higher_level_service_principal:
+    description: >
+      The service principal application ID for higher-level (non-dev) deployments.
+    default: acf021b4-87c6-44ff-b3d7-45c59d63fe4d
+  serverless_environment_version:
+    description: The serverless environment version for notebook/job tasks.
+    default: "5"
+
+  # Tags — applied to all deployed resources via presets
+  tags_project:
+    default: fdeEarlyEngager
+    description: Project tag for deployed resources.
+  tags_businessUnit:
+    default: Forward Deployed Engineering
+    description: Business unit tag for cost and ROI allocation.
+  tags_developer:
+    default: matthew.giglia@databricks.com
+    description: Primary developer contact for Ops.
+  tags_requestedBy:
+    default: Forward Deployed Engineering
+    description: Primary business-unit stakeholder(s).
+  tags_RemoveAfter:
+    default: 2027-06-01
+    description: >
+      Required Databricks demo-environment tag for long-lived demos.
+      Cannot exceed one year after the deployment date.
+
+# ---------------------------------------------------------------------------
+# Targets
+# ---------------------------------------------------------------------------
+targets:
+
+  # ── dev ──────────────────────────────────────────────────────────────────
+  dev:
+    mode: development
+    default: true
+    presets:
+      source_linked_deployment: false
+      tags:
+        project: ${var.tags_project}
+        businessUnit: ${var.tags_businessUnit}
+        requestedBy: ${var.tags_requestedBy}
+        developer: ${var.tags_developer}
+        RemoveAfter: ${var.tags_RemoveAfter}
+        env: ${bundle.target}
+    workspace:
+      host: https://fevm-hls-fde.cloud.databricks.com
+      root_path: /Workspace/Users/${var.run_as_user}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: hls_fde_dev
+      schema: fde_early_engager
+      run_as_user: matthew.giglia@databricks.com
+
+  # ── hls_fde (production — same workspace as dev) ────────────────────────
+  hls_fde:
+    mode: production
+    presets:
+      source_linked_deployment: false
+      tags:
+        project: ${var.tags_project}
+        businessUnit: ${var.tags_businessUnit}
+        requestedBy: ${var.tags_requestedBy}
+        developer: ${var.tags_developer}
+        RemoveAfter: ${var.tags_RemoveAfter}
+        env: ${bundle.target}
+    workspace:
+      host: https://fevm-hls-fde.cloud.databricks.com
+      root_path: /Workspace/.bundle/${bundle.name}/${bundle.target}
+    # run_as:
+    #   user_name: ${var.run_as_user}
+    variables:
+      catalog: hls_fde
+      schema: fde_early_engager
+      higher_level_service_principal: acf021b4-87c6-44ff-b3d7-45c59d63fe4d
+      run_as_user: ${var.higher_level_service_principal}
+      serverless_environment_version: "5"
+    # permissions:
+    #   - user_name: matthew.giglia@databricks.com
+    #     level: CAN_MANAGE
+    #   - group_name: users
+    #     level: CAN_RUN
+    #   - service_principal_name: ${var.run_as_user}
+    #     level: CAN_MANAGE
+
+  # ── prod (placeholder — separate workspace TBD) ─────────────────────────
+  prod:
+    mode: production
+    workspace:
+      host: https://fevm-hls-fde.cloud.databricks.com
+      root_path: /Users/matthew.giglia@databricks.com/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      user_name: matthew.giglia@databricks.com
+    variables:
+      catalog: hls_fde
+      schema: fde_early_engager
+      run_as_user: matthew.giglia@databricks.com

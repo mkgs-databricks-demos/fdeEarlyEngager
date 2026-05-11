@@ -1,0 +1,41 @@
+# Unity Catalog schema for fdeEarlyEngager data — early-signal opportunity
+# identification for Engagement Managers and FDE leaders.
+#
+# This is the ONLY resource file that should reference ${var.catalog} and
+# ${var.schema} directly. All other resources in this bundle (and in the
+# companion fdeEarlyEngager_app bundle) must reference the schema through
+# deployed-resource substitutions:
+#
+#   Catalog name:  ${resources.schemas.fde_early_engager_schema.catalog_name}
+#   Schema name:   ${resources.schemas.fde_early_engager_schema.name}
+#   Schema ID:     ${resources.schemas.fde_early_engager_schema.id}
+#   Full name:     ${resources.schemas.fde_early_engager_schema.catalog_name}.${resources.schemas.fde_early_engager_schema.name}
+#
+# This ensures the schema identity is always derived from the actual
+# deployed object, not from a loosely-coupled variable.
+
+resources:
+  schemas:
+    fde_early_engager_schema:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: >
+        Unity Catalog schema for the FDE Early Engager opportunity-signal tool.
+        Stores data used to surface early indicators of customer use cases and
+        engagement opportunities for Databricks Professional Services leaders.
+
+      lifecycle:
+        prevent_destroy: true
+
+# ---------------------------------------------------------------------------
+
+targets:
+  dev:
+    resources:
+      schemas:
+        fde_early_engager_schema:
+          grants:
+            - principal: account users
+              privileges: [USE_SCHEMA]
+            - principal: ${var.run_as_user}
+              privileges: [ALL_PRIVILEGES]

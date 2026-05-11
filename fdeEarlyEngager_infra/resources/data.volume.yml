@@ -1,0 +1,19 @@
+# Managed volume for storing landing data used by the FDE Early Engager tool.
+#
+# This volume holds intermediate files, exported data, or ingested source
+# material needed by the opportunity-signal pipeline and app.
+#
+# Referenced by other resources via:
+#   /Volumes/${resources.schemas.fde_early_engager_schema.catalog_name}/${resources.schemas.fde_early_engager_schema.name}/${var.volume_name}/...
+
+resources:
+  volumes:
+    data_volume:
+      catalog_name: ${resources.schemas.fde_early_engager_schema.catalog_name}
+      schema_name: ${resources.schemas.fde_early_engager_schema.name}
+      name: ${var.volume_name}
+      volume_type: MANAGED
+      comment: >
+        Managed volume for the FDE Early Engager tool. Stores intermediate
+        files, ingested source data, and exported artifacts for the
+        opportunity-signal pipeline.
